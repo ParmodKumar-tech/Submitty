@@ -1,10 +1,10 @@
 /* global displaySuccessMessage, hljs, luxon, buildCourseUrl, csrfToken,
-    displayErrorMessage, escapeSpecialChars updateThreads */
-/* exported markForDeletion */
-/* exported unMarkForDeletion */
-/* exported  displayHistoryAttachment */
-/* exported toggleUpduck */
-/* exported toggleLike */
+    displayErrorMessage, escapeSpecialChars, updateThreads, markForDeletion,
+    unMarkForDeletion, displayHistoryAttachment, toggleUpduck, toggleLike,
+    getFileExtension, deleteSingleFile, removeLabel, get_part_number, file_array,
+    cancelDeferredSave, previous_files, label_array, WebSocketClient, captureTabInModal,
+    thread_id, constthread_id, CodeMirror, captureTabInModal, box, newelement, newcatcolorpicker,
+    removeMessagePopup, unread_marked, autosaveEnabled, cleanupAutosaveHistory, deferredSave */
 function categoriesFormEvents() {
     $('#ui-category-list').sortable({
         items: '.category-sortable',
@@ -43,12 +43,9 @@ function openFileForum(directory, file, path) {
 function checkForumFileExtensions(post_box_id, files) {
     const count = files.length;
     for (let i = 0; i < files.length; i++) {
-        // eslint-disable-next-line no-undef
         const extension = getFileExtension(files[i].name);
         if (!['gif', 'png', 'jpg', 'jpeg', 'bmp'].includes(extension)) {
-            // eslint-disable-next-line no-undef
             deleteSingleFile(files[i].name, post_box_id, false);
-            // eslint-disable-next-line no-undef
             removeLabel(files[i].name, post_box_id);
             files.splice(i, 1);
             i--;
@@ -75,8 +72,9 @@ function checkNumFilesForumUpload(input, post_id) {
             resetForumFileUploadAfterError(displayPostId);
             return;
         }
-        // eslint-disable-next-line no-restricted-syntax
-        $(`#file_name${displayPostId}`).html(`<p style="display:inline-block;">${input.files.length} files selected.</p>`);
+        const label = $(`#file_name${displayPostId}`);
+        label.text = (`${input.file.length} files selected.`);
+        label.css('display', 'inline-block');
         $('#messages').fadeOut();
         document.getElementById(`file_input_label${displayPostId}`).style.border = '';
     }
@@ -87,7 +85,6 @@ function uploadImageAttachments(attachment_box) {
         if (e[0].addedNodes.length === 0 || e[0].addedNodes[0].className === 'thumbnail') {
             return;
         }
-        // eslint-disable-next-line no-undef
         const part = get_part_number(e[0]);
         if (isNaN(parseInt(part))) {
             return;
@@ -95,11 +92,8 @@ function uploadImageAttachments(attachment_box) {
         const target = $(e[0].target).find('tr')[$(e[0].target).find('tr').length - 1];
         let file_object = null;
         const filename = $(target).attr('fname');
-        // eslint-disable-next-line no-undef
         for (let j = 0; j < file_array[part - 1].length; j++) {
-            // eslint-disable-next-line no-undef
             if (file_array[part - 1][j].name === filename) {
-                // eslint-disable-next-line no-undef
                 file_object = file_array[part - 1][j];
                 break;
             }
@@ -120,33 +114,22 @@ function uploadImageAttachments(attachment_box) {
 function testAndGetAttachments(post_box_id, dynamic_check) {
     const index = post_box_id - 1;
     const files = [];
-    // eslint-disable-next-line no-undef
     for (let j = 0; j < file_array[index].length; j++) {
-        // eslint-disable-next-line no-undef
         if (file_array[index][j].name.indexOf('\'') !== -1
-            // eslint-disable-next-line no-undef
             || file_array[index][j].name.indexOf('"') !== -1) {
-            // eslint-disable-next-line no-undef
             alert(`ERROR! You may not use quotes in your filename: ${file_array[index][j].name}`);
             return false;
         }
-        // eslint-disable-next-line no-undef
         else if (file_array[index][j].name.indexOf('\\\\') !== -1
-            // eslint-disable-next-line no-undef
             || file_array[index][j].name.indexOf('/') !== -1) {
-            // eslint-disable-next-line no-undef
             alert(`ERROR! You may not use a slash in your filename: ${file_array[index][j].name}`);
             return false;
         }
-        // eslint-disable-next-line no-undef
         else if (file_array[index][j].name.indexOf('<') !== -1
-            // eslint-disable-next-line no-undef
             || file_array[index][j].name.indexOf('>') !== -1) {
-            // eslint-disable-next-line no-undef
             alert(`ERROR! You may not use angle brackets in your filename: ${file_array[index][j].name}`);
             return false;
         }
-        // eslint-disable-next-line no-undef
         files.push(file_array[index][j]);
     }
 
@@ -210,9 +193,9 @@ function publishFormWithAttachments(form, test_category, error_message, is_threa
         contentType: false,
         type: 'POST',
         success: function (data) {
+            let json = null;
             try {
-                // eslint-disable-next-line no-var
-                var json = JSON.parse(data);
+                json = JSON.parse(data);
 
                 if (json['status'] === 'fail') {
                     displayErrorMessage(json['message']);
@@ -226,7 +209,6 @@ function publishFormWithAttachments(form, test_category, error_message, is_threa
                 return;
             }
             // Now that we've successfully submitted the form, clear autosave data
-            // eslint-disable-next-line no-undef
             cancelDeferredSave(autosaveKeyFor(form));
             clearReplyBoxAutosave(form);
 
@@ -321,11 +303,8 @@ function socketNewOrEditPostHandler(post_id, reply_level, post_box_id = null, ed
                 $(`#${post_id}`).addClass('new_post');
                 $(`#${post_id}-reply`).css('display', 'none');
                 $(`#${post_id}-reply`).submit(publishPost);
-                // eslint-disable-next-line no-undef
                 previous_files[post_box_id] = [];
-                // eslint-disable-next-line no-undef
                 label_array[post_box_id] = [];
-                // eslint-disable-next-line no-undef
                 file_array[post_box_id] = [];
                 uploadImageAttachments(`#${post_id}-reply .upload_attachment_box`);
                 hljs.highlightAll();
@@ -436,13 +415,12 @@ function socketDeleteOrMergeThreadHandler(thread_id, merge = false, merge_thread
 
     // eslint-disable-next-line eqeqeq
     if ($('#current-thread').val() == thread_id) {
+        let new_url = null;
         if (merge) {
-            // eslint-disable-next-line no-var
-            var new_url = buildCourseUrl(['forum', 'threads', merge_thread_id]);
+            new_url = buildCourseUrl(['forum', 'threads', merge_thread_id]);
         }
         else {
-            // eslint-disable-next-line no-var, no-redeclare
-            var new_url = buildCourseUrl(['forum']);
+            new_url = buildCourseUrl(['forum']);
         }
         window.location.replace(new_url);
     }
@@ -589,15 +567,13 @@ function socketUnpinThreadHandler(thread_id) {
 
                 for (let i = 0; i < bookmarked_threads_ids.length; i++) {
                     if (bookmarked_threads_ids[i] < thread_id) {
-                        // eslint-disable-next-line no-var
-                        var thread_to_insert_before = `[data-thread_id='${bookmarked_threads_ids[i]}']`;
+                        const thread_to_insert_before = `[data-thread_id='${bookmarked_threads_ids[i]}']`;
                         $(thread_to_unpin).insertBefore($(thread_to_insert_before)).hide().fadeIn('slow');
                         break;
                     }
 
                     if (i === bookmarked_threads_ids.length - 1) {
-                        // eslint-disable-next-line no-var
-                        var thread_to_insert_after = `[data-thread_id='${bookmarked_threads_ids[i]}']`;
+                        const thread_to_insert_after = `[data-thread_id='${bookmarked_threads_ids[i]}']`;
                         $(thread_to_unpin).insertAfter($(thread_to_insert_after).next()).hide().fadeIn('slow');
                     }
                 }
@@ -618,31 +594,27 @@ function socketUnpinThreadHandler(thread_id) {
 
                 for (let i = 0; i < not_bookmarked_threads_ids.length; i++) {
                     if (not_bookmarked_threads_ids[i] < thread_id) {
-                        // eslint-disable-next-line no-var, no-redeclare
-                        var thread_to_insert_before = `[data-thread_id='${not_bookmarked_threads_ids[i]}']`;
+                        const thread_to_insert_before = `[data-thread_id='${not_bookmarked_threads_ids[i]}']`;
                         $(thread_to_unpin).insertBefore($(thread_to_insert_before)).hide().fadeIn('slow');
                         break;
                     }
 
                     if (i === not_bookmarked_threads_ids.length - 1) {
-                        // eslint-disable-next-line no-var, no-redeclare
-                        var thread_to_insert_after = `[data-thread_id='${not_bookmarked_threads_ids[i]}']`;
+                        const thread_to_insert_after = `[data-thread_id='${not_bookmarked_threads_ids[i]}']`;
                         $(thread_to_unpin).insertAfter($(thread_to_insert_after).next()).hide().fadeIn('slow');
                     }
                 }
             }
             // no other threads -> insert thread at the end
             else {
-                // eslint-disable-next-line no-var, no-redeclare
-                var thread_to_insert_after = $('.thread_box').last().parent();
+                const thread_to_insert_after = $('.thread_box').last().parent();
                 $(thread_to_unpin).insertAfter($(thread_to_insert_after).next()).hide().fadeIn('slow');
             }
         }
     }
     // no unpinned threads -> insert thread at the end
     else {
-        // eslint-disable-next-line no-var, no-redeclare
-        var thread_to_insert_after = $('.thread_box').last().parent();
+        const thread_to_insert_after = $('.thread_box').last().parent();
         $(thread_to_unpin).insertAfter($(thread_to_insert_after).next()).hide().fadeIn('slow');
     }
 
@@ -668,7 +640,6 @@ function socketUnpinThreadHandler(thread_id) {
 }
 
 function initSocketClient() {
-    // eslint-disable-next-line no-undef
     window.socketClient = new WebSocketClient();
     window.socketClient.onmessage = (msg) => {
         switch (msg.type) {
@@ -875,7 +846,6 @@ function showEditPostForm(post_id, thread_id, shouldEditThread, render_markdown,
                 $('#thread_post_anon_edit').remove();
             }
             $('#edit-user-post').css('display', 'block');
-            // eslint-disable-next-line no-undef
             captureTabInModal('edit-user-post');
             $('.cat-buttons input').prop('checked', false);
             $('#edit-user-post [id^="markdown_input_"]').val(json.markdown === true ? '1' : '0');
@@ -958,10 +928,8 @@ function cancelEditPostForum() {
 }
 
 function changeDisplayOptions(option) {
-    // eslint-disable-next-line no-undef
-    thread_id = $('#current-thread').val();
+    const thread_id = $('#current-thread').val();
     Cookies.set('forum_display_option', option);
-    // eslint-disable-next-line no-undef
     window.location.replace(`${buildCourseUrl(['forum', 'threads', thread_id])}?option=${option}`);
 }
 
@@ -1361,7 +1329,6 @@ function replyPost(post_id) {
 function generateCodeMirrorBlocks(container_element) {
     const codeSegments = container_element.querySelectorAll('.code');
     for (const element of codeSegments) {
-        // eslint-disable-next-line no-undef
         const editor0 = CodeMirror.fromTextArea(element, {
             lineNumbers: true,
             readOnly: true,
@@ -1417,7 +1384,6 @@ function showSplit(post_id) {
             else {
                 document.getElementById('split_post_previously_merged').style.display = 'block';
                 document.getElementById('split_post_submit').disabled = false;
-                // eslint-disable-next-line no-undef
                 captureTabInModal('popup-post-split', false);
             }
             document.getElementById('split_post_input').value = json['title'];
@@ -1440,7 +1406,6 @@ function showSplit(post_id) {
                 }
             }
             $('#popup-post-split').show();
-            // eslint-disable-next-line no-undef
             captureTabInModal('popup-post-split');
         },
         error: function () {
@@ -1472,7 +1437,6 @@ function showHistory(post_id) {
                 return;
             }
             $('#popup-post-history').show();
-            // eslint-disable-next-line no-undef
             captureTabInModal('popup-post-history');
             $('#popup-post-history .post_box.history_box').remove();
             $('#popup-post-history .form-body').css('padding', '5px');
@@ -1480,22 +1444,15 @@ function showHistory(post_id) {
             json = json['data'];
             for (let i = json.length - 1; i >= 0; i -= 1) {
                 const post = json[i];
-                // eslint-disable-next-line no-undef
-                box = dummy_box.clone();
-                // eslint-disable-next-line no-undef
+                const box = dummy_box.clone();
                 box.show();
-                // eslint-disable-next-line no-undef
                 box.addClass('history_box');
-                // eslint-disable-next-line no-undef
                 box.find('.post_content').html(post['content']);
                 if (post.is_staff_post) {
-                    // eslint-disable-next-line no-undef
                     if (box.hasClass('new_post')) {
-                        // eslint-disable-next-line no-undef
                         box.addClass('important-new');
                     }
                     else {
-                        // eslint-disable-next-line no-undef
                         box.addClass('important');
                     }
                 }
@@ -1511,11 +1468,8 @@ function showHistory(post_id) {
                 if (!author_user_id) {
                     user_button_code = '';
                 }
-                // eslint-disable-next-line no-undef
                 box.find('span.edit_author').html(`<strong>${visible_username}</strong> ${post['post_time']}`);
-                // eslint-disable-next-line no-undef
                 box.find('span.edit_author').before(user_button_code);
-                // eslint-disable-next-line no-undef
                 $('#popup-post-history .form-body').prepend(box);
             }
             $('.history-attachment-table').hide();
@@ -1559,25 +1513,15 @@ function addNewCategory(csrf_token) {
             const category_id = json['data']['new_id'];
             const category_color_code = '#000080';
             const category_desc = escapeSpecialChars(newCategory);
-            // eslint-disable-next-line no-undef
-            newelement = $($('#ui-category-template li')[0]).clone(true);
-            // eslint-disable-next-line no-undef
+            const newelement = $($('#ui-category-template li')[0]).clone(true);
             newelement.attr('id', `categorylistitem-${category_id}`);
-            // eslint-disable-next-line no-undef
             newelement.css('color', category_color_code);
-            // eslint-disable-next-line no-undef
             newelement.find('.categorylistitem-desc span').text(category_desc);
-            // eslint-disable-next-line no-undef
             newelement.find('.category-color-picker').val(category_color_code);
-            // eslint-disable-next-line no-undef
             newelement.show();
-            // eslint-disable-next-line no-undef
             newelement.addClass('category-sortable');
-            // eslint-disable-next-line no-undef
-            newcatcolorpicker = newelement.find('.category-color-picker');
-            // eslint-disable-next-line no-undef
+            const newcatcolorpicker = newelement.find('.category-color-picker');
             newcatcolorpicker.css('background-color', newcatcolorpicker.val());
-            // eslint-disable-next-line no-undef
             $('#ui-category-list').append(newelement);
             $('.category-list-no-element').hide();
             refreshCategories();
@@ -1659,7 +1603,6 @@ function editCategory(category_id, category_desc, category_color, category_date,
             }
             displaySuccessMessage(`Successfully updated category "${category_desc}"!`);
             setTimeout(() => {
-                // eslint-disable-next-line no-undef
                 removeMessagePopup('theid');
             }, 1000);
             if (category_desc !== null) {
@@ -1801,7 +1744,6 @@ function reorderCategories(csrf_token) {
             }
             displaySuccessMessage('Successfully reordered categories.');
             setTimeout(() => {
-                // eslint-disable-next-line no-undef
                 removeMessagePopup('theid');
             }, 1000);
             refreshCategories();
@@ -2051,9 +1993,9 @@ function loadThreadHandler() {
                 csrf_token: csrfToken,
             },
             success: function (data) {
+                let json;
                 try {
-                    // eslint-disable-next-line no-var
-                    var json = JSON.parse(data);
+                    json = JSON.parse(data);
                 }
                 catch (err) {
                     displayErrorMessage('Error parsing data. Please try again');
@@ -2398,8 +2340,8 @@ function updateThread(e) {
 }
 
 function checkUnread() {
+    let unread_marked = false;
     if ($('#unread').prop('checked')) {
-        // eslint-disable-next-line no-undef
         unread_marked = true;
         $('#filter_unread_btn').removeClass('filter-inactive').addClass('filter-active');
         $('#clear_filter_button').css('visibility', 'visible');
@@ -2422,9 +2364,9 @@ function updateSelectedThreadContent(selected_thread_first_post_id) {
             csrf_token: csrfToken,
         },
         success: function (data) {
+            let json;
             try {
-                // eslint-disable-next-line no-var
-                var json = JSON.parse(data);
+                json = JSON.parse(data);
             }
             catch (err) {
                 displayErrorMessage(`Error parsing data. Please try again. Error is ${err}`);
@@ -2466,7 +2408,6 @@ function autosaveKeyFor(replyBox) {
 
 function saveReplyBoxToLocal(replyBox) {
     const inputBox = $(replyBox).find('textarea.thread_post_content');
-    // eslint-disable-next-line no-undef
     if (autosaveEnabled) {
         if (inputBox.val()) {
             const anonCheckbox = $(replyBox).find('input.thread-anon-checkbox');
@@ -2485,7 +2426,6 @@ function saveReplyBoxToLocal(replyBox) {
 }
 
 function restoreReplyBoxFromLocal(replyBox) {
-    // eslint-disable-next-line no-undef
     if (autosaveEnabled) {
         const json = localStorage.getItem(autosaveKeyFor(replyBox));
         if (json) {
@@ -2497,7 +2437,6 @@ function restoreReplyBoxFromLocal(replyBox) {
 }
 
 function clearReplyBoxAutosave(replyBox) {
-    // eslint-disable-next-line no-undef
     if (autosaveEnabled) {
         localStorage.removeItem(autosaveKeyFor(replyBox));
     }
@@ -2540,7 +2479,6 @@ function setupForumAutosave() {
     $('form.reply-box, form.post_reply_form, #thread_form').each((_index, replyBox) => {
         restoreReplyBoxFromLocal(replyBox);
         $(replyBox).find('textarea.thread_post_content').on('input',
-            // eslint-disable-next-line no-undef
             () => deferredSave(autosaveKeyFor(replyBox), () => saveReplyBoxToLocal(replyBox), 1),
         );
         $(replyBox).find('input.thread-anon-checkbox').change(() => saveReplyBoxToLocal(replyBox));
@@ -2553,7 +2491,6 @@ const CREATE_THREAD_DEFER_KEY = 'create-thread';
 const CREATE_THREAD_AUTOSAVE_KEY = `${window.location.pathname}-create-autosave`;
 
 function saveCreateThreadToLocal() {
-    // eslint-disable-next-line no-undef
     if (autosaveEnabled) {
         const title = $('#title').val();
         const categories = $('div.cat-buttons.btn-selected').get().map((e) => e.innerText);
@@ -2588,7 +2525,6 @@ function saveCreateThreadToLocal() {
 }
 
 function restoreCreateThreadFromLocal() {
-    // eslint-disable-next-line no-undef
     if (autosaveEnabled) {
         const json = localStorage.getItem(CREATE_THREAD_AUTOSAVE_KEY);
         if (!json) {
@@ -2637,7 +2573,6 @@ function clearCreateThreadAutosave() {
 $(() => {
     showAttachmentsOnload();
     if (typeof cleanupAutosaveHistory === 'function') {
-        // eslint-disable-next-line no-undef
         cleanupAutosaveHistory('-forum-autosave');
         setupForumAutosave();
     }
@@ -2707,7 +2642,6 @@ function showUpduckUsers(post_id, csrf_token) {
             if (data.status === 'success') {
                 $('#popup-post-likes').show();
                 $('body').addClass('popup-active');
-                // eslint-disable-next-line no-undef
                 captureTabInModal('popup-post-likes');
 
                 $('#popup-post-likes .form-body').empty();

@@ -1,4 +1,4 @@
-/* exported changeDiffView addMarkdownCode renderMarkdown previewMarkdown getFocusableElements openSubmittedFile
+/* global changeDiffView addMarkdownCode renderMarkdown previewMarkdown getFocusableElements openSubmittedFile
    openPopUp enableTabsInTextArea submitAJAX getFileExtension toggleSidebar updateSidebarPreference detectColorScheme
    setAllRelease deleteOverriddenGrades flagUserImage peerFeedbackUpload resizeNoScrollTextareas checkBulkProgress
    updateTheme openSetAllRelease setChildNewDateTime escapeSpecialChars loadOverriddenGrades updateGradeOverride
@@ -9,7 +9,7 @@
    newEditCourseMaterialsForm newEditCourseMaterialsFolderForm newUploadCourseMaterialsForm newUploadBanner newUploadImagesForm
    newOverwriteCourseMaterialForm newDeleteCourseMaterialForm displayCloseSubmissionsWarning newDeleteGradeableForm
    markAllViewed closePopup */
-/* global csrfToken my_window:writable file_path:writable updateBulkProgress icon:writable detectColorScheme
+/* global csrfToken my_window:writable file_path:writable updateBulkProgress icon:writable
    createArray readPrevious disableFullUpdate registerSelect2Widget, displayErrorMessage, displaySuccessMessage, displayWarningMessage */
 /// /////////Begin: Removed redundant link in breadcrumbs////////////////////////
 // See this pr for why we might want to remove this code at some point
@@ -20,10 +20,8 @@ window.addEventListener('resize', () => {
     adjustBreadcrumbLinks();
 });
 
-// eslint-disable-next-line no-var
-var mobileHomeLink = null;
-// eslint-disable-next-line no-var
-var desktopHomeLink = null;
+let mobileHomeLink = null;
+let desktopHomeLink = null;
 document.addEventListener('DOMContentLoaded', () => {
     loadInBreadcrumbLinks();
     adjustBreadcrumbLinks();
@@ -883,10 +881,8 @@ function downloadCourseMaterialZip(id) {
 }
 
 function checkColorActivated() {
-    // eslint-disable-next-line no-undef
-    pos = 0;
-    // eslint-disable-next-line no-undef
-    seq = '&&((%\'%\'BA\r';
+    let pos = 0;
+    const seq = '&&((%\'%\'BA\r';
     const rainbow_mode = JSON.parse(localStorage.getItem('rainbow-mode'));
 
     function inject() {
@@ -910,17 +906,11 @@ function checkColorActivated() {
     }
 
     $(document.body).keyup((e) => {
-        // eslint-disable-next-line no-undef
         pos = seq.charCodeAt(pos) === e.keyCode ? pos + 1 : 0;
-        // eslint-disable-next-line no-undef
         if (pos === seq.length) {
-            // eslint-disable-next-line no-undef
-            flag = JSON.parse(localStorage.getItem('rainbow-mode')) === true;
-            // eslint-disable-next-line no-undef
+            const flag = JSON.parse(localStorage.getItem('rainbow-mode')) === true;
             localStorage.setItem('rainbow-mode', !flag);
-            // eslint-disable-next-line no-undef
             toggle(!flag);
-            // eslint-disable-next-line no-undef
             pos = 0;
         }
     });
